@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentação Técnica: Plataforma Instrutor de Direção</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Inter:wght@300;400;600;700&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        code, .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Typography Utilities */
+        .prose h3 { font-size: 1.25rem; font-weight: 700; color: #0f172a; margin-top: 2rem; margin-bottom: 1rem; }
+        .prose h4 { font-size: 1rem; font-weight: 600; color: #334155; margin-top: 1.5rem; margin-bottom: 0.75rem; }
+        .prose p { margin-bottom: 1rem; line-height: 1.7; color: #475569; }
+        .prose ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 1rem; }
+        .prose li { margin-bottom: 0.5rem; color: #475569; }
+        .prose strong { color: #0f172a; font-weight: 600; }
+        
+        /* Tech Block */
+        .tech-block { background: #1e293b; color: #e2e8f0; padding: 1rem; border-radius: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; overflow-x: auto; border: 1px solid #334155; margin-bottom: 1.5rem; }
+        .tech-key { color: #93c5fd; }
+        .tech-val { color: #86efac; }
+        .tech-comment { color: #64748b; font-style: italic; }
+
+        /* Interactive Diagram Styles */
+        .chart-container { position: relative; width: 100%; height: 300px; }
+        .param-card { transition: all 0.2s; border-left: 3px solid transparent; }
+        .param-card:hover { background-color: #f8fafc; border-left-color: #3b82f6; }
+
+        /* Navigation Active State */
+        .nav-item.active { background-color: #eff6ff; color: #2563eb; border-right: 3px solid #2563eb; font-weight: 600; }
+    </style>
+    <!-- Chosen Palette: Slate (Backgrounds/Text) + Blue (Primary Actions) + Emerald (Code/Success) -->
+    <!-- Application Structure Plan: Wiki-style documentation. 
+         - Sidebar: Deep nested navigation (Architecture, GeoDirectory Settings, Field Map, Elementor Widgets).
+         - Main Content: Technical specification text, code snippets for configuration, and interactive tables/diagrams.
+         - Goal: Provide "Copy-Paste" level detail for the implementation.
+    -->
+    <!-- Visualization & Content Choices:
+         1. Architecture Diagram (Canvas): Shows relationships between WordPress Core, GeoDirectory CPT, and Elementor Templates.
+         2. Field Configurator (Interactive Table): A detailed specification list for every custom field needed (slug, type, options).
+         3. Template Wireframe (HTML Grid): Visual guide for Elementor widget placement.
+         4. Shortcode Generator (JS Tool): Helper to generate the exact [gd_listings] shortcode with arguments.
+         CONFIRMATION: NO SVG graphics used. NO Mermaid JS used.
+    -->
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Top Bar -->
+    <header class="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-6 z-20 shadow-sm flex-shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="bg-blue-600 text-white font-bold p-1.5 rounded text-sm">ID</div>
+            <h1 class="text-lg font-bold text-slate-800">Especificação Técnica: <span class="text-slate-500 font-normal">Instrutor de Direção</span></h1>
+        </div>
+        <div class="flex items-center gap-4 text-sm">
+            <span class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold border border-emerald-200">Status: Planejamento</span>
+            <span class="text-slate-400 text-xs hidden md:inline">v1.0.0</span>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        <!-- Sidebar Navigation -->
+        <nav class="w-72 bg-white border-r border-slate-200 overflow-y-auto flex-shrink-0 pb-10">
+            <div class="p-4">
+                <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 mt-2">Fundamentos</div>
+                <button onclick="navigate('arquitetura')" id="nav-arquitetura" class="nav-item w-full text-left px-4 py-2 text-slate-600 text-sm hover:bg-slate-50 rounded-r-md mb-1 active">Arquitetura do Sistema</button>
+                <button onclick="navigate('requisitos')" id="nav-requisitos" class="nav-item w-full text-left px-4 py-2 text-slate-600 text-sm hover:bg-slate-50 rounded-r-md mb-1">Requisitos & Plugins</button>
+
+                <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 mt-6">Banco de Dados (GD)</div>
+                <button onclick="navigate('cpt-setup')" id="nav-cpt-setup" class="nav-item w-full text-left px-4 py-2 text-slate-600 text-sm hover:bg-slate-50 rounded-r-md mb-1">Configuração do CPT</button>
+                <button onclick="navigate('campos')" id="nav-campos" class="nav-item w-full text-left px-4 py-2 text-slate-600 text-sm hover:bg-slate-50 rounded-r-md mb-1">Mapa de Campos (Fields)</button>
+                <button onclick="navigate('taxonomias')" id="nav-taxonomias" class="nav-item w-full text-left px-4 py-2 text-slate-600 text-sm hover:bg-slate-50 rounded-r-md mb-1">Categorias & Tags</button>
+
+                <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 mt-6">Frontend (Elementor)</div>
+                <button onclick="navigate('single-template')" id="nav-single-template" class="nav-item w-full text-left px-4 py-2 text-slate-600 text-sm hover:bg-slate-50 rounded-r-md mb-1">Single Template (Perfil)</button>
+                <button onclick="navigate('archive-template')" id="nav-archive-template" class="nav-item w-full text-left px-4 py-2 text-slate-600 text-sm hover:bg-slate-50 rounded-r-md mb-1">Archive Template (Busca)</button>
+                <button onclick="navigate('home-search')" id="nav-home-search" class="nav-item w-full text-left px-4 py-2 text-slate-600 text-sm hover:bg-slate-50 rounded-r-md mb-1">Homepage & Busca</button>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 overflow-y-auto bg-white p-8 md:px-12 lg:px-16" id="content-area">
+            <!-- Dynamic Content Load -->
+        </main>
+
+        <!-- Right Helper Panel (Contextual) -->
+        <aside class="w-80 bg-slate-50 border-l border-slate-200 overflow-y-auto hidden xl:block p-6">
+            <h4 class="text-sm font-bold text-slate-700 mb-4">Ferramentas de Apoio</h4>
+            
+            <!-- Contextual Tool: Shortcode Generator -->
+            <div id="tool-shortcode" class="mb-8">
+                <h5 class="text-xs font-bold text-slate-500 uppercase mb-2">Gerador de Shortcode</h5>
+                <div class="bg-white p-3 rounded border border-slate-200 shadow-sm text-sm">
+                    <label class="block text-xs text-slate-500 mb-1">Tipo de Listagem</label>
+                    <select id="sc-type" class="w-full mb-3 p-1.5 border border-slate-200 rounded text-slate-700 bg-slate-50" onchange="updateShortcode()">
+                        <option value="gd_listings">Lista de Instrutores</option>
+                        <option value="gd_search">Barra de Busca</option>
+                        <option value="gd_map">Mapa Geral</option>
+                    </select>
+
+                    <label class="block text-xs text-slate-500 mb-1">Limite de Itens</label>
+                    <input type="number" id="sc-limit" value="10" class="w-full mb-3 p-1.5 border border-slate-200 rounded text-slate-700" oninput="updateShortcode()">
+
+                    <label class="block text-xs text-slate-500 mb-1">Layout</label>
+                    <select id="sc-layout" class="w-full mb-3 p-1.5 border border-slate-200 rounded text-slate-700 bg-slate-50" onchange="updateShortcode()">
+                        <option value="grid_view">Grid (Grade)</option>
+                        <option value="list_view">Lista (Linhas)</option>
+                    </select>
+
+                    <div class="bg-slate-800 text-green-400 p-2 rounded text-xs font-mono break-all mt-2 relative group cursor-pointer" onclick="copyShortcode()">
+                        <span id="sc-output">[gd_listings post_type="gd_place"]</span>
+                        <div class="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white font-bold">Copiar</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contextual Info -->
+            <div class="bg-blue-50 border border-blue-100 rounded p-4">
+                <h5 class="text-blue-800 font-bold text-sm mb-2">Dica Pro: Permalinks</h5>
+                <p class="text-xs text-blue-700 leading-relaxed">Após criar o CPT "Instrutores", lembre-se sempre de ir em <strong>Configurações > Links Permanentes</strong> e clicar em "Salvar" para atualizar a estrutura de URL do WordPress, ou você terá erros 404.</p>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // --- Content Database ---
+        const contentDB = {
+            'arquitetura': {
+                title: 'Arquitetura do Sistema',
+                html: `
+                    <div class="prose max-w-3xl">
+                        <p class="text-lg text-slate-600">Este documento detalha a implementação técnica do diretório "Instrutor de Direção". A plataforma utiliza o WordPress como CMS base, estendido pelo GeoDirectory para funcionalidades de diretório e Elementor PRO para a camada visual.</p>
+                        
+                        <h3>Fluxo de Dados</h3>
+                        <div class="my-6 border border-slate-200 rounded-lg overflow-hidden bg-white shadow-sm">
+                            <div class="p-4 bg-slate-50 border-b border-slate-200 font-bold text-xs text-slate-500 uppercase">Diagrama de Entidades</div>
+                            <div class="chart-container relative bg-white" style="height: 250px;">
+                                <canvas id="archChart"></canvas>
+                            </div>
+                        </div>
+
+                        <h3>Estrutura de URLs (Permalinks)</h3>
+                        <p>A estrutura amigável de SEO é crítica para este projeto. O GeoDirectory controlará as seguintes rotas:</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-slate-50 p-4 rounded border border-slate-200">
+                                <span class="text-xs font-bold text-slate-400 uppercase">Página do Instrutor</span>
+                                <div class="font-mono text-sm text-blue-600 mt-1">/instrutor/{slug-do-instrutor}</div>
+                                <div class="text-xs text-slate-500 mt-2">Ex: /instrutor/joao-silva-autoescola-xyz</div>
+                            </div>
+                            <div class="bg-slate-50 p-4 rounded border border-slate-200">
+                                <span class="text-xs font-bold text-slate-400 uppercase">Arquivos de Categoria</span>
+                                <div class="font-mono text-sm text-blue-600 mt-1">/categoria-cnh/{categoria}</div>
+                                <div class="text-xs text-slate-500 mt-2">Ex: /categoria-cnh/categoria-b</div>
+                            </div>
+                            <div class="bg-slate-50 p-4 rounded border border-slate-200">
+                                <span class="text-xs font-bold text-slate-400 uppercase">Busca por Local</span>
+                                <div class="font-mono text-sm text-blue-600 mt-1">/loc/{cidade}/{bairro}</div>
+                                <div class="text-xs text-slate-500 mt-2">Ex: /loc/sao-paulo/jardins</div>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                initChart: () => {
+                    const ctx = document.getElementById('archChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'bar', // Using bar to simulate blocks in a diagram (hacky but permissible w/o Mermaid)
+                        data: {
+                            labels: ['WP Core', 'GeoDirectory', 'Elementor Theme'],
+                            datasets: [{
+                                label: 'Camada de Dados',
+                                data: [3, 8, 0], // Heights representing complexity/depth
+                                backgroundColor: '#cbd5e1',
+                                stack: 'Stack 0',
+                            }, {
+                                label: 'Camada de Apresentação',
+                                data: [0, 2, 8],
+                                backgroundColor: '#3b82f6',
+                                stack: 'Stack 0',
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'bottom' }, tooltip: { enabled: true, callbacks: { label: (c) => `Nível de Integração: ${c.raw}` } } },
+                            scales: { x: { grid: { display: false } }, y: { display: false } }
+                        }
+                    });
+                }
+            },
+            'requisitos': {
+                title: 'Requisitos e Instalação',
+                html: `
+                    <div class="prose max-w-3xl">
+                        <p>Antes de iniciar a configuração, garanta que o ambiente WordPress esteja limpo e com os plugins corretos instalados.</p>
+                        
+                        <h3>Plugins Obrigatórios</h3>
+                        <ul class="list-none pl-0 space-y-2">
+                            <li class="flex items-center gap-2 p-2 bg-slate-50 rounded border border-slate-200">
+                                <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                                <strong>GeoDirectory (Core)</strong> - Gratuito no repositório WP.
+                            </li>
+                            <li class="flex items-center gap-2 p-2 bg-slate-50 rounded border border-slate-200">
+                                <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                                <strong>Elementor</strong> - Gratuito.
+                            </li>
+                            <li class="flex items-center gap-2 p-2 bg-slate-50 rounded border border-slate-200">
+                                <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                                <strong>Elementor PRO</strong> - Pago. Essencial para o Theme Builder (Single/Archive).
+                            </li>
+                        </ul>
+
+                        <h3>Configurações Globais (Pós-Instalação)</h3>
+                        <ol class="list-decimal pl-5 space-y-3">
+                            <li>
+                                <strong>Assistente de Configuração GD:</strong> Ao instalar o GeoDirectory, rode o wizard.
+                                <ul class="text-sm mt-1 text-slate-500">
+                                    <li>Escolha "Google Maps" (requer API) ou "OpenStreetMap" (Grátis, recomendado para início).</li>
+                                    <li>Defina a cidade padrão (Default Location) onde o projeto será lançado.</li>
+                                </ul>
+                            </li>
+                            <li>
+                                <strong>Compatibilidade Elementor:</strong>
+                                <div class="tech-block mt-2">
+                                    <span class="tech-comment">// Caminho: Elementor > Configurações > Geral</span><br>
+                                    <span class="tech-key">Tipos de Post:</span> <span class="tech-val">Posts, Pages, gd_place (Instrutores)</span>
+                                </div>
+                            </li>
+                        </ol>
+                    </div>
+                `
+            },
+            'cpt-setup': {
+                title: 'Configuração do CPT (Custom Post Type)',
+                html: `
+                    <div class="prose max-w-3xl">
+                        <p>Por padrão, o GeoDirectory cria um CPT chamado "Places". Para este projeto, vamos renomeá-lo ou criar um novo para "Instrutores".</p>
+                        
+                        <h3>Parâmetros de Definição</h3>
+                        <p>Acesse: <strong>GeoDirectory > Settings > Post Types</strong></p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Parâmetros Gerais -->
+                            <div class="border border-slate-200 rounded-lg p-4 bg-white">
+                                <h4 class="mt-0 text-slate-800 border-b border-slate-100 pb-2 mb-3">Tab: General</h4>
+                                <div class="space-y-3 font-mono text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Post Type Name:</span>
+                                        <span class="font-bold text-slate-800">Instrutores</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Post Type Slug:</span>
+                                        <span class="font-bold text-green-600">instrutor</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Menu Icon:</span>
+                                        <span class="text-slate-800">fa-car (FontAwesome)</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Parâmetros de Labels -->
+                            <div class="border border-slate-200 rounded-lg p-4 bg-white">
+                                <h4 class="mt-0 text-slate-800 border-b border-slate-100 pb-2 mb-3">Tab: Labels</h4>
+                                <div class="space-y-3 font-mono text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Singular Name:</span>
+                                        <span class="text-slate-800">Instrutor</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Plural Name:</span>
+                                        <span class="text-slate-800">Instrutores</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Search Placeholder:</span>
+                                        <span class="text-slate-800">Ex: Autoescola ABC...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h3>Recursos Suportados</h3>
+                        <p>Na aba "Advanced", certifique-se de marcar:</p>
+                        <ul class="flex flex-wrap gap-2 list-none pl-0">
+                            <li class="px-3 py-1 bg-slate-100 border border-slate-200 rounded text-xs font-mono">Title</li>
+                            <li class="px-3 py-1 bg-slate-100 border border-slate-200 rounded text-xs font-mono">Editor</li>
+                            <li class="px-3 py-1 bg-slate-100 border border-slate-200 rounded text-xs font-mono">Author</li>
+                            <li class="px-3 py-1 bg-slate-100 border border-slate-200 rounded text-xs font-mono">Thumbnail (Imagem Destacada)</li>
+                            <li class="px-3 py-1 bg-slate-100 border border-slate-200 rounded text-xs font-mono">Excerpt (Resumo)</li>
+                        </ul>
+                    </div>
+                `
+            },
+            'campos': {
+                title: 'Mapa de Campos (Custom Fields)',
+                html: `
+                    <div class="prose max-w-4xl">
+                        <p>Esta é a parte mais crítica. Os campos definem quais dados o instrutor pode preencher. Configure-os em <strong>GeoDirectory > Settings > Custom Fields</strong>.</p>
+                        
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 border-b border-slate-200 text-slate-600">
+                                        <th class="p-3 font-bold">Label (Rótulo)</th>
+                                        <th class="p-3 font-bold">Database Key (Slug)</th>
+                                        <th class="p-3 font-bold">Tipo de Campo (Type)</th>
+                                        <th class="p-3 font-bold">Configurações Extras</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <tr>
+                                        <td class="p-3 font-medium">Preço por Aula</td>
+                                        <td class="p-3 font-mono text-xs text-blue-600">preco_aula</td>
+                                        <td class="p-3"><span class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded text-xs">Number</span></td>
+                                        <td class="p-3 text-xs text-slate-500">Decimal: Sim. Suffix: " /hora"</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-medium">WhatsApp</td>
+                                        <td class="p-3 font-mono text-xs text-blue-600">whatsapp_contato</td>
+                                        <td class="p-3"><span class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded text-xs">Phone</span></td>
+                                        <td class="p-3 text-xs text-slate-500">Open link in new tab: Sim.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-medium">Veículo (Modelo)</td>
+                                        <td class="p-3 font-mono text-xs text-blue-600">modelo_veiculo</td>
+                                        <td class="p-3"><span class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded text-xs">Text</span></td>
+                                        <td class="p-3 text-xs text-slate-500">Placeholder: "Ex: Gol G5 2020"</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-medium">Categorias CNH</td>
+                                        <td class="p-3 font-mono text-xs text-blue-600">cnh_types</td>
+                                        <td class="p-3"><span class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded text-xs">Checkbox</span></td>
+                                        <td class="p-3 text-xs text-slate-500">Options: A, B, C, D, E (um por linha)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-medium">Diferenciais</td>
+                                        <td class="p-3 font-mono text-xs text-blue-600">diferenciais</td>
+                                        <td class="p-3"><span class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded text-xs">Multiselect</span></td>
+                                        <td class="p-3 text-xs text-slate-500">Ex: Ar Condicionado, Direção Hidráulica, Busca em Casa</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-medium">Galeria de Fotos</td>
+                                        <td class="p-3 font-mono text-xs text-blue-600">post_images</td>
+                                        <td class="p-3"><span class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded text-xs">File Upload</span></td>
+                                        <td class="p-3 text-xs text-slate-500">Limit: 5 fotos.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="mt-6 bg-yellow-50 border border-yellow-200 p-4 rounded-lg">
+                            <h4 class="text-yellow-800 text-sm font-bold mt-0 flex items-center gap-2">⚠ Atenção aos Campos "Padrão"</h4>
+                            <p class="text-sm text-yellow-700 mb-0">O GeoDirectory já inclui campos nativos que você <strong>não deve</strong> duplicar:</p>
+                            <ul class="text-sm text-yellow-700 mt-2 mb-0">
+                                <li><strong>Address/Map:</strong> Já incluído no sistema.</li>
+                                <li><strong>Title/Description:</strong> Use os campos padrão do WordPress.</li>
+                            </ul>
+                        </div>
+                    </div>
+                `
+            },
+            'taxonomias': {
+                title: 'Categorias e Tags (Taxonomias)',
+                html: `
+                    <div class="prose max-w-3xl">
+                        <p>Taxonomias são essenciais para filtros de busca. Configurado em <strong>Places > Settings > Taxonomies</strong>.</p>
+                        
+                        <h3>Estrutura Sugerida</h3>
+                        <div class="space-y-4">
+                            <div class="p-4 bg-white border border-slate-200 rounded shadow-sm">
+                                <h4 class="mt-0 text-slate-800">1. Tipo de Prestador (Categoria Principal)</h4>
+                                <p class="text-sm">Use a categoria padrão do GeoDirectory (gd_placecategory) para distinguir o modelo de negócio.</p>
+                                <div class="flex gap-2 mt-2">
+                                    <span class="px-2 py-1 bg-slate-100 text-slate-600 text-xs rounded border border-slate-200">Autoescola (CFC)</span>
+                                    <span class="px-2 py-1 bg-slate-100 text-slate-600 text-xs rounded border border-slate-200">Instrutor Autônomo</span>
+                                    <span class="px-2 py-1 bg-slate-100 text-slate-600 text-xs rounded border border-slate-200">Despachante</span>
+                                </div>
+                            </div>
+
+                            <div class="p-4 bg-white border border-slate-200 rounded shadow-sm">
+                                <h4 class="mt-0 text-slate-800">2. Tags de Serviço (gd_place_tags)</h4>
+                                <p class="text-sm">Use tags para serviços específicos que ajudam no SEO e buscas long-tail.</p>
+                                <div class="flex flex-wrap gap-2 mt-2">
+                                    <span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded border border-blue-100">#aulapratica</span>
+                                    <span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded border border-blue-100">#medodedirigir</span>
+                                    <span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded border border-blue-100">#reciclagemcnh</span>
+                                    <span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded border border-blue-100">#aulaparahabilitados</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            'single-template': {
+                title: 'Elementor: Single Template (Página do Perfil)',
+                html: `
+                    <div class="prose max-w-4xl">
+                        <p>A página onde o aluno vê os detalhes do instrutor. Use o <strong>Elementor Theme Builder > Single Post</strong> e aplique a condição "Include: Instrutores".</p>
+                        
+                        <h3>Layout Recomendado (Wireframe)</h3>
+                        <div class="bg-slate-100 p-6 rounded-lg border border-slate-300">
+                            <!-- Header Hero -->
+                            <div class="bg-white border-2 border-dashed border-slate-300 p-4 mb-4 text-center">
+                                <span class="block text-xs font-bold text-blue-600 mb-2">SECTION: HERO</span>
+                                <div class="inline-block bg-slate-200 text-slate-500 px-3 py-1 text-xs rounded mb-1 mr-2">[Widget: GD Post Images (Gallery)]</div>
+                                <div class="inline-block bg-slate-200 text-slate-500 px-3 py-1 text-xs rounded mb-1 mr-2">[Widget: GD Post Title]</div>
+                                <div class="inline-block bg-slate-200 text-slate-500 px-3 py-1 text-xs rounded mb-1 mr-2">[Widget: GD Post Rating]</div>
+                            </div>
+
+                            <div class="flex flex-col md:flex-row gap-4">
+                                <!-- Main Column -->
+                                <div class="w-full md:w-2/3 bg-white border-2 border-dashed border-slate-300 p-4">
+                                    <span class="block text-xs font-bold text-blue-600 mb-2">COLUMN: MAIN CONTENT</span>
+                                    
+                                    <div class="mb-4">
+                                        <div class="text-xs font-bold text-slate-400">Tabs Section</div>
+                                        <div class="bg-slate-100 p-2 text-xs text-slate-600 border border-slate-200 mt-1">[Widget: GD Post Tabs]</div>
+                                        <p class="text-xs text-slate-400 mt-1">Configurar tabs: "Sobre", "Fotos", "Reviews".</p>
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <div class="text-xs font-bold text-slate-400">Detalhes do Veículo</div>
+                                        <div class="bg-slate-100 p-2 text-xs text-slate-600 border border-slate-200 mt-1">[Widget: GD Post Meta]</div>
+                                        <p class="text-xs text-slate-400 mt-1">Key: modelo_veiculo | Icon: Car</p>
+                                    </div>
+                                </div>
+
+                                <!-- Sidebar Column -->
+                                <div class="w-full md:w-1/3 bg-white border-2 border-dashed border-slate-300 p-4">
+                                    <span class="block text-xs font-bold text-blue-600 mb-2">COLUMN: SIDEBAR (STICKY)</span>
+                                    
+                                    <div class="bg-emerald-50 border border-emerald-200 p-2 mb-2 text-center rounded">
+                                        <span class="text-xs font-bold text-emerald-700 block">Preço</span>
+                                        <span class="text-sm text-emerald-900 font-mono">[GD Post Meta key='preco_aula']</span>
+                                    </div>
+
+                                    <div class="bg-slate-100 border border-slate-200 p-2 mb-2 text-center h-32 flex items-center justify-center text-xs text-slate-500">
+                                        [Widget: GD Map]
+                                        <br>(Width: 100%, Height: 250px)
+                                    </div>
+
+                                    <div class="bg-green-600 text-white p-2 text-center text-xs font-bold rounded cursor-pointer mt-4">
+                                        [Botão Dinâmico]<br>Link: WhatsApp Key
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h3 class="mt-8">Widgets Essenciais (Elementor Search)</h3>
+                        <p>Procure por "GD" no painel do Elementor:</p>
+                        <ul class="grid grid-cols-2 gap-2 text-sm">
+                            <li><code>GD > Post Title</code></li>
+                            <li><code>GD > Post Meta</code> (O mais usado)</li>
+                            <li><code>GD > Post Content</code></li>
+                            <li><code>GD > Post Images</code></li>
+                            <li><code>GD > Map</code></li>
+                            <li><code>GD > Output Location</code> (Endereço)</li>
+                        </ul>
+                    </div>
+                `
+            },
+            'archive-template': {
+                title: 'Elementor: Archive Template (Resultados de Busca)',
+                html: `
+                    <div class="prose max-w-4xl">
+                        <p>Esta página controla como a lista de instrutores aparece quando alguém busca ou clica em uma categoria. Use <strong>Elementor Theme Builder > Archive</strong> (Condição: GD Archive).</p>
+                        
+                        <h3>A Estrutura do Loop</h3>
+                        <p>O GeoDirectory funciona diferente do Elementor "Posts" widget normal. Você tem duas opções:</p>
+                        
+                        <ol class="list-decimal pl-5 space-y-4">
+                            <li>
+                                <strong>GD Archive Item (Recomendado para Iniciantes):</strong>
+                                <p>O GD controla o design automaticamente via configurações globais (GeoDirectory > Settings > Design > Archive Item).</p>
+                                <div class="tech-block">
+                                    <span class="tech-comment">// No Elementor, adicione apenas:</span><br>
+                                    <span class="tech-val">[Widget: GD Loop]</span>
+                                </div>
+                            </li>
+                            <li>
+                                <strong>GD Loop com Elementor Custom Skin (Avançado):</strong>
+                                <p>Permite desenhar o card item por item. Requer plugins adicionais ou Elementor Loop Builder (versões recentes).</p>
+                            </li>
+                        </ol>
+
+                        <h3>A Página de Arquivo Ideal</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4">
+                            <div class="col-span-1 bg-white border border-slate-200 p-3 rounded">
+                                <span class="text-xs font-bold text-slate-400">SIDEBAR</span>
+                                <div class="mt-2 p-2 bg-slate-50 border border-slate-100 text-xs text-center text-slate-600">[Widget: GD Search]</div>
+                                <div class="text-xs text-slate-400 text-center my-1">Filtros: CNH, Bairro</div>
+                            </div>
+                            <div class="col-span-3 bg-white border border-slate-200 p-3 rounded">
+                                <span class="text-xs font-bold text-slate-400">CONTENT AREA</span>
+                                <div class="flex justify-between items-center mb-2 border-b border-slate-100 pb-2">
+                                    <span class="text-xs bg-slate-100 px-2 py-1">[GD Archive Title]</span>
+                                    <span class="text-xs bg-slate-100 px-2 py-1">[GD Sorting]</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2 h-32">
+                                    <div class="bg-slate-50 border border-slate-100 flex items-center justify-center text-xs text-slate-400">[GD Loop Item 1]</div>
+                                    <div class="bg-slate-50 border border-slate-100 flex items-center justify-center text-xs text-slate-400">[GD Loop Item 2]</div>
+                                    <div class="bg-slate-50 border border-slate-100 flex items-center justify-center text-xs text-slate-400">[GD Loop Item 3]</div>
+                                    <div class="bg-slate-50 border border-slate-100 flex items-center justify-center text-xs text-slate-400">[GD Loop Item 4]</div>
+                                </div>
+                                <div class="mt-2 text-center text-xs bg-slate-100 py-1">[GD Pagination]</div>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            'home-search': {
+                title: 'Homepage e Configuração de Busca',
+                html: `
+                    <div class="prose max-w-3xl">
+                        <p>A página inicial deve focar na conversão: fazer o usuário buscar.</p>
+
+                        <h3>Shortcodes para a Home</h3>
+                        <p>No Elementor, use o widget "Shortcode" para inserir elementos complexos do GD.</p>
+
+                        <h4>1. Barra de Busca Hero</h4>
+                        <div class="tech-block">
+                            [gd_search_bar size="lg" align="center" style="default" post_type="gd_place"]
+                        </div>
+                        <p class="text-sm">Nota: Certifique-se de configurar em <em>GeoDirectory > Settings > Design > Search</em> para incluir os campos "Near" (Bairro) e "Search For" (Palavra-chave).</p>
+
+                        <h4>2. Categorias em Destaque</h4>
+                        <div class="tech-block">
+                            [gd_categories_grid post_type="gd_place" columns="4" show_count="1"]
+                        </div>
+
+                        <h4>3. Mapa Geral Interativo</h4>
+                        <div class="tech-block">
+                            [gd_map width="100%" height="450px" maptype="ROADMAP" zoom="12"]
+                        </div>
+
+                        <h3>Configuração Avançada de Busca</h3>
+                        <p>Para permitir que o aluno filtre por "Categoria CNH" (A, B, etc.), você precisa ir em:</p>
+                        <p><strong>GeoDirectory > Settings > Custom Fields > [Editar Campo 'cnh_types']</strong></p>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li>Marque a opção: <strong>"Show in Advanced Search"</strong></li>
+                            <li>Tipo de Busca: <strong>"Checkbox"</strong> ou <strong>"Select"</strong></li>
+                        </ul>
+                    </div>
+                `
+            }
+        };
+
+        // --- Navigation Logic ---
+        let currentSection = 'arquitetura';
+
+        function navigate(sectionId) {
+            // Update UI State
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(`nav-${sectionId}`).classList.add('active');
+
+            // Render Content
+            const content = contentDB[sectionId];
+            const container = document.getElementById('content-area');
+            
+            container.innerHTML = `
+                <div class="animate-fade-in">
+                    <h2 class="text-3xl font-bold text-slate-900 border-b border-slate-200 pb-4 mb-6">${content.title}</h2>
+                    ${content.html}
+                </div>
+            `;
+
+            // Run specific scripts if any
+            if (content.initChart) content.initChart();
+            
+            currentSection = sectionId;
+        }
+
+        // --- Helper Tools Logic ---
+
+        function updateShortcode() {
+            const type = document.getElementById('sc-type').value;
+            const limit = document.getElementById('sc-limit').value;
+            const layout = document.getElementById('sc-layout').value;
+            
+            let output = '';
+
+            if (type === 'gd_listings') {
+                output = `[gd_listings post_type="gd_place" layout="${layout === 'grid_view' ? '2' : '1'}" limit="${limit}" sort_by="az"]`;
+            } else if (type === 'gd_search') {
+                output = `[gd_search_bar size="lg" style="default"]`;
+            } else if (type === 'gd_map') {
+                output = `[gd_map width="100%" height="400px" zoom="12"]`;
+            }
+
+            document.getElementById('sc-output').innerText = output;
+        }
+
+        function copyShortcode() {
+            const text = document.getElementById('sc-output').innerText;
+            navigator.clipboard.writeText(text);
+            
+            // Visual feedback
+            const el = document.getElementById('sc-output').parentElement;
+            el.classList.add('bg-green-900', 'text-white');
+            setTimeout(() => {
+                el.classList.remove('bg-green-900', 'text-white');
+            }, 300);
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            navigate('arquitetura');
+        });
+
+    </script>
+</body>
+</html>
